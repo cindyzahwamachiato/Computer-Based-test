@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareerSpace CBT – Evaluasi Pemahaman Karier</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        babyblue: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                        },
+                        butter: {
+                            50: '#fffdf2',
+                            100: '#fef9c3',
+                            200: '#fef08a',
+                            300: '#fde047',
+                            400: '#facc15',
+                            500: '#eab308',
+                            600: '#ca8a04',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animasi transisi halus */
+        .fade-in { animation: fadeIn 0.25s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f8fafc; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-butter-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-babyblue-200 selection:text-slate-900">
+
+    <!-- Container Utama Aplikasi -->
+    <div id="app" class="flex-1 flex flex-col"></div>
+
+    <!-- Custom Modal Container (Pengganti alert/confirm) -->
+    <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div id="modal-card" class="bg-white rounded-3xl shadow-2xl border border-babyblue-200 max-w-lg w-full max-h-[90vh] overflow-y-auto fade-in p-6"></div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast-root" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /* =========================================================================
+         * 1. KONSTANTA & DATA AWAL (SUMBER: E-BOOK PENGERTIAN & PERENCANAAN KARIER)
+         * ========================================================================= */
+        const STORAGE_KEY = 'careerspace_cbt_db_v1';
+        const SESSION_KEY = 'careerspace_cbt_session_v1';
+        const ACTIVE_EXAM_KEY = 'careerspace_cbt_active_exam_v1';
+
+        const CATEGORIES = [
+            "Materi 1: Pengertian Karier",
+            "Materi 2: Pentingnya Perencanaan Karier",
+            "Materi 3: Lima Tahapan Strategis Perencanaan Karier",
+            "Materi 4: Penerapan Perencanaan Karier"
+        ];
+
+        // 30 Soal Terverifikasi Berdasarkan E-Book
+        const DEFAULT_QUESTIONS = [
+            // --- MATERI 1: PENGERTIAN KARIER (8 SOAL) ---
+            {
+                id: 'Q1', category: CATEGORIES[0], type: 'PG', difficulty: 'Mudah',
+                indicator: 'Definisi karier menurut Donald Super',
+                question: 'Menurut Donald Super, karier didefinisikan sebagai ...',
+                options: [
+                    'Aktivitas rutin harian yang dilakukan semata-mata untuk memperoleh gaji bulanan',
+                    'Urutan atau rangkaian peristiwa kehidupan utama yang mencerminkan peran seseorang dalam bekerja dan masyarakat sepanjang rentang usia',
+                    'Bidang pekerjaan yang mewajibkan sertifikasi khusus dan kode etik tertentu',
+                    'Posisi jabatan tertinggi yang dicapai seseorang sebelum memasuki masa pensiun',
+                    'Kontrak kerja sementara yang dijalani pada satu perusahaan saja'
+                ],
+                answer: 1,
+                explanation: 'Donald Super menyatakan bahwa karier adalah urutan atau rangkaian peristiwa kehidupan utama yang mencerminkan peran seseorang dalam bekerja dan masyarakat sepanjang rentang usia.'
+            },
+            {
+                id: 'Q2', category: CATEGORIES[0], type: 'PG', difficulty: 'Mudah',
+                indicator: 'Definisi karier menurut Greenhaus',
+                question: 'Definisi karier menurut Greenhaus menekankan bahwa karier merupakan ...',
+                options: [
+                    'Jumlah total pendapatan yang dikumpulkan selama masa kerja aktif',
+                    'Keberhasilan seseorang berpindah dari satu perusahaan ke perusahaan lain',
+                    'Pola pengalaman terkait pekerjaan yang membentuk arah hidup seseorang dari waktu ke waktu',
+                    'Pendidikan formal yang harus diselesaikan sebelum memasuki dunia kerja',
+                    'Kewajiban individu untuk mengikuti jalur pekerjaan keluarga'
+                ],
+                answer: 2,
+                explanation: 'Greenhaus mendefinisikan karier sebagai pola pengalaman terkait pekerjaan yang membentuk arah hidup seseorang dari waktu ke waktu.'
+            },
+            {
+                id: 'Q3', category: CATEGORIES[0], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Perbedaan pekerjaan (job), profesi (profession), dan karier (career)',
+                question: 'Raka bekerja sebagai kasir paruh waktu untuk membiayai kebutuhan kuliahnya saat ini. Berdasarkan konsep dalam e-book, aktivitas Raka tersebut paling tepat dikategorikan sebagai ...',
+                options: [
+                    'Profesi (Profession)',
+                    'Karier (Career)',
+                    'Pekerjaan (Job)',
+                    'Aktualisasi diri jangka panjang',
+                    'Perencanaan strategis'
+                ],
+                answer: 2,
+                explanation: 'Pekerjaan (Job) berfokus jangka pendek berupa aktivitas rutin untuk mendapatkan imbalan finansial (gaji/upah) guna memenuhi kebutuhan hidup saat ini.'
+            },
+            {
+                id: 'Q4', category: CATEGORIES[0], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Karakteristik profesi (profession)',
+                question: 'Manakah contoh berikut yang termasuk ke dalam kategori profesi (profession) karena menuntut pendidikan tinggi, pelatihan khusus, sertifikasi, dan kode etik?',
+                options: [
+                    'Driver ojek online dan staf admin kontrak',
+                    'Kasir paruh waktu dan pelayan kafe',
+                    'Dokter, Akuntan Publik, dan Arsitek',
+                    'Junior Developer menjadi Senior Engineer',
+                    'Pekerja lepas musiman tanpa sertifikasi'
+                ],
+                answer: 2,
+                explanation: 'Profesi menuntut pendidikan tinggi, pelatihan khusus, sertifikasi, serta kode etik tertentu. Contoh dalam e-book: Dokter, Akuntan Publik, Arsitek, Advokat, Insinyur Sipil.'
+            },
+            {
+                id: 'Q5', category: CATEGORIES[0], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Perbedaan job dan career',
+                question: 'Perjalanan seorang profesional dari Junior Developer → Senior Engineer → Tech Lead → CTO merupakan ilustrasi dari konsep ...',
+                options: [
+                    'Pekerjaan (Job)',
+                    'Profesi sementara',
+                    'Karier (Career)',
+                    'Kompensasi jangka pendek',
+                    'Aktivitas rutin'
+                ],
+                answer: 2,
+                explanation: 'Karier adalah akumulasi dari seluruh pengalaman kerja, pengembangan kompetensi, pencapaian, dan transisi peran jangka panjang sepanjang hidup.'
+            },
+            {
+                id: 'Q6', category: CATEGORIES[0], type: 'PG', difficulty: 'Mudah',
+                indicator: 'Tiga pilar karier modern: berkesinambungan',
+                question: 'Pilar karier modern "Berkesinambungan" memiliki makna bahwa ...',
+                options: [
+                    'Seseorang wajib bekerja di satu perusahaan hingga pensiun',
+                    'Karier tidak berhenti setelah lulus sekolah, melainkan terus tumbuh seiring pengalaman baru',
+                    'Karier hanya ditentukan oleh nilai ijazah sekolah menengah',
+                    'Proses belajar cukup dilakukan satu kali saat pelatihan awal kerja',
+                    'Karier hanya dapat naik secara lurus ke atas tanpa berpindah bidang'
+                ],
+                answer: 1,
+                explanation: 'Berkesinambungan berarti karier tidak berhenti setelah lulus sekolah; ia terus tumbuh seiring pengalaman baru.'
+            },
+            {
+                id: 'Q7', category: CATEGORIES[0], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Tiga pilar karier modern: berpusat pada individu',
+                question: 'Apa arti dari pilar "Berpusat pada Individu" dalam karier era modern?',
+                options: [
+                    'Perusahaan memiliki kendali penuh atas masa depan karyawan',
+                    'Individu tidak perlu mendengarkan masukan dari mentor',
+                    'Pemilik utama karier adalah diri sendiri, bukan perusahaan tempat bekerja',
+                    'Karier harus dijalani secara menyendiri tanpa jejaring kerja',
+                    'Gaji adalah satu-satunya ukuran keberhasilan karier'
+                ],
+                answer: 2,
+                explanation: 'Berpusat pada individu menegaskan bahwa pemilik utama karier adalah dirimu sendiri, bukan perusahaan tempatmu bekerja.'
+            },
+            {
+                id: 'Q8', category: CATEGORIES[0], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Tiga pilar karier modern: dinamis dan fleksibel',
+                question: 'Jalur karier saat ini tidak selalu lurus ke atas, melainkan bisa meluas lintas bidang (multipotensial). Pernyataan tersebut mencerminkan pilar karier modern yaitu ...',
+                options: [
+                    'Berkesinambungan',
+                    'Berpusat pada individu',
+                    'Dinamis dan fleksibel',
+                    'Berorientasi upah',
+                    'Statis dan terstruktur'
+                ],
+                answer: 2,
+                explanation: 'Pilar Dinamis & Fleksibel menyatakan bahwa jalur karier saat ini tidak selalu lurus ke atas dan bisa meluas lintas bidang.'
+            },
+
+            // --- MATERI 2: PENTINGNYA PERENCANAAN KARIER (7 SOAL) ---
+            {
+                id: 'Q9', category: CATEGORIES[1], type: 'PG', difficulty: 'Mudah',
+                indicator: 'Pengertian perencanaan karier',
+                question: 'Perencanaan karier (career planning) adalah proses sadar dan terstruktur di mana seseorang ...',
+                options: [
+                    'Mengikuti pilihan jurusan yang diambil oleh sebagian besar teman dekatnya',
+                    'Mengevaluasi minat, nilai, serta keterampilannya, lalu menetapkan tujuan karier dan menyusun langkah nyata untuk mencapainya',
+                    'Langsung melamar pekerjaan tanpa riset mengenai kebutuhan industri',
+                    'Menunggu tawaran pekerjaan datang tanpa menyiapkan portofolio',
+                    'Mengganti pekerjaan setiap bulan demi mengikuti tren sesaat'
+                ],
+                answer: 1,
+                explanation: 'Perencanaan karier adalah proses sadar dan terstruktur untuk mengevaluasi minat, nilai, dan keterampilan, lalu menetapkan tujuan dan menyusun langkah nyata.'
+            },
+            {
+                id: 'Q10', category: CATEGORIES[1], type: 'PG', difficulty: 'Mudah',
+                indicator: 'Alasan pentingnya perencanaan karier: arah dan fokus',
+                question: 'Seseorang yang merencanakan karier tidak lagi membuang waktu mengambil kursus, magang, atau pekerjaan yang tidak relevan. Hal ini merupakan manfaat perencanaan karier dalam aspek ...',
+                options: [
+                    'Memberikan arah dan fokus yang jelas',
+                    'Menghindari kerja sama tim',
+                    'Menjamin gaji tinggi tanpa keterampilan',
+                    'Menghilangkan kebutuhan evaluasi diri',
+                    'Membatasi kreativitas individu'
+                ],
+                answer: 0,
+                explanation: 'Dengan arah dan fokus yang jelas, setiap keputusan (kursus, magang, pekerjaan) selaras dengan visi jangka panjang.'
+            },
+            {
+                id: 'Q11', category: CATEGORIES[1], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Dampak perencanaan karier terhadap adaptabilitas',
+                question: 'Di era otomasi dan kecerdasan buatan (AI), perencanaan karier sangat penting karena mendorong individu untuk ...',
+                options: [
+                    'Berhenti belajar setelah mendapatkan pekerjaan pertama',
+                    'Terus melakukan upskilling dan reskilling sebelum keterampilannya usang',
+                    'Menolak penggunaan teknologi baru di tempat kerja',
+                    'Hanya mengandalkan satu keahlian tradisional selama puluhan tahun',
+                    'Menghindari perubahan industri dengan cara apa pun'
+                ],
+                answer: 1,
+                explanation: 'Perencanaan karier meningkatkan kesiapan menghadapi perubahan industri dengan mendorong upskilling dan reskilling agar tetap relevan.'
+            },
+            {
+                id: 'Q12', category: CATEGORIES[1], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Dampak perencanaan karier terhadap potensi dan kepuasan kerja',
+                question: 'Bekerja di bidang yang sesuai dengan minat dan kekuatan alami melalui perencanaan karier yang baik akan memberikan dampak positif berupa ...',
+                options: [
+                    'Meningkatkan risiko kelelahan mental (burnout)',
+                    'Menekan risiko burnout dan meningkatkan kepuasan kerja serta kebahagiaan',
+                    'Menghilangkan seluruh tanggung jawab di tempat kerja',
+                    'Membuat seseorang tidak perlu lagi beradaptasi',
+                    'Menurunkan motivasi belajar hal baru'
+                ],
+                answer: 1,
+                explanation: 'Optimasi potensi di bidang yang sesuai minat dan kekuatan alami dapat menekan risiko burnout dan meningkatkan kebahagiaan.'
+            },
+            {
+                id: 'Q13', category: CATEGORIES[1], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Dampak perencanaan karier terhadap finansial dan jabatan',
+                question: 'Dengan target kompetensi yang terukur, nilai tawar (bargaining power) seseorang di pasar kerja akan meningkat. Dampak jangka panjang dari hal tersebut adalah ...',
+                options: [
+                    'Menurunnya peluang promosi jabatan',
+                    'Terbukanya peluang promosi dan kompensasi finansial yang lebih baik',
+                    'Keterbatasan pilihan tempat kerja',
+                    'Hilangnya kebutuhan untuk membangun jejaring',
+                    'Tidak perlu meningkatkan kualitas portofolio'
+                ],
+                answer: 1,
+                explanation: 'Nilai tawar (bargaining power) yang meningkat membuka peluang promosi jabatan dan kompensasi finansial yang lebih baik.'
+            },
+            {
+                id: 'Q14', category: CATEGORIES[1], type: 'PG', difficulty: 'Sulit',
+                indicator: 'Dampak perencanaan karier terhadap kepercayaan diri',
+                question: 'Ketika Dinda dihadapkan pada dua pilihan antara langsung bekerja atau melanjutkan studi ke perguruan tinggi, ia mampu memilih dengan tenang karena memiliki parameter objektif. Manfaat perencanaan karier yang dirasakan Dinda adalah ...',
+                options: [
+                    'Kepercayaan diri dalam pengambilan keputusan',
+                    'Ketergantungan pada tren sesaat (FOMO)',
+                    'Peningkatan risiko burnout',
+                    'Penumpukan keterampilan secara acak',
+                    'Keinginan untuk mengikuti pilihan teman'
+                ],
+                answer: 0,
+                explanation: 'Perencanaan karier membangun kepercayaan diri dalam pengambilan keputusan karena individu memiliki parameter objektif.'
+            },
+            {
+                id: 'Q15', category: CATEGORIES[1], type: 'PG', difficulty: 'Mudah',
+                indicator: 'Perbedaan kondisi dengan dan tanpa perencanaan karier',
+                question: 'Manakah pernyataan yang merupakan ciri seseorang TANPA perencanaan karier?',
+                options: [
+                    'Memiliki tolok ukur keberhasilan pribadi yang jelas',
+                    'Portofolio dan jejaring terbangun secara terarah',
+                    'Mudah tergoda tren sesaat (FOMO) tanpa melakukan riset terlebih dahulu',
+                    'Lebih tangguh saat menghadapi tantangan atau krisis',
+                    'Terus memperbarui keterampilan sesuai perkembangan zaman'
+                ],
+                answer: 2,
+                explanation: 'Ciri tanpa perencanaan karier dalam e-book: mudah tergoda tren sesaat (FOMO), keterampilan acak, dan rentan merasa terjebak dalam rutinitas.'
+            },
+
+            // --- MATERI 3: LIMA TAHAPAN STRATEGIS PERENCANAAN KARIER (10 SOAL) ---
+            {
+                id: 'Q16', category: CATEGORIES[2], type: 'PG', difficulty: 'Mudah',
+                indicator: 'Urutan tahapan perencanaan karier',
+                question: 'Langkah pertama yang harus dilakukan dalam lima tahapan strategis perencanaan karier adalah ...',
+                options: [
+                    'Penyusunan rencana aksi (Action Plan)',
+                    'Penetapan tujuan karier (Goal Setting)',
+                    'Asesmen dan pengenalan diri (Self-Assessment)',
+                    'Eksplorasi peluang dan pasar kerja (Career Exploration)',
+                    'Implementasi, evaluasi, dan adaptasi'
+                ],
+                answer: 2,
+                explanation: 'Tahap pertama adalah Asesmen & Pengenalan Diri (Self-Assessment) untuk mengenali minat, bakat, nilai hidup, dan kepribadian.'
+            },
+            {
+                id: 'Q17', category: CATEGORIES[2], type: 'PG', difficulty: 'Mudah',
+                indicator: 'Komponen asesmen dan pengenalan diri',
+                question: 'Berikut ini yang BUKAN termasuk empat komponen utama dalam tahap asesmen dan pengenalan diri adalah ...',
+                options: [
+                    'Minat (apa yang kamu sukai)',
+                    'Bakat/Skill (apa yang kamu kuasai)',
+                    'Nilai hidup (apa yang penting bagimu)',
+                    'Kepribadian',
+                    'Kisaran gaji perusahaan pesaing'
+                ],
+                answer: 4,
+                explanation: 'Empat komponen asesmen diri adalah Minat, Bakat/Skill, Nilai Hidup, dan Kepribadian. Kisaran gaji termasuk tahap Eksplorasi Peluang.'
+            },
+            {
+                id: 'Q18', category: CATEGORIES[2], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Metode asesmen diri',
+                question: 'Untuk membantu mengenali potensi diri secara terstruktur pada tahap Self-Assessment, e-book menyarankan penggunaan metode ...',
+                options: [
+                    'Analisis SWOT pribadi atau tes minat bakat seperti RIASEC',
+                    'Meniru gaya belajar siswa lain secara persis',
+                    'Melamar kerja secara acak ke berbagai perusahaan',
+                    'Menghindari diskusi dengan konselor karier',
+                    'Menentukan pekerjaan hanya berdasarkan popularitas media sosial'
+                ],
+                answer: 0,
+                explanation: 'Tips pada Langkah 01 dalam e-book menyarankan analisis SWOT pribadi atau tes minat bakat seperti RIASEC.'
+            },
+            {
+                id: 'Q19', category: CATEGORIES[2], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Eksplorasi peluang dan pasar kerja',
+                question: 'Pada tahap Eksplorasi Peluang & Pasar Kerja (Career Exploration), hal yang perlu diriset meliputi ...',
+                options: [
+                    'Deskripsi tugas profesi, kualifikasi, prospek industri 5–10 tahun ke depan, dan kisaran kompensasi',
+                    'Hanya besaran gaji bulan pertama tanpa melihat prospek masa depan',
+                    'Hobi yang tidak memiliki kaitan dengan dunia kerja',
+                    'Daftar liburan karyawan di perusahaan tertentu',
+                    'Biaya hidup di negara lain tanpa rencana karier'
+                ],
+                answer: 0,
+                explanation: 'Eksplorasi peluang mencakup riset deskripsi tugas, kualifikasi, prospek industri 5–10 tahun ke depan, dan kisaran kompensasi.'
+            },
+            {
+                id: 'Q20', category: CATEGORIES[2], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Informational interview',
+                question: 'Cara praktis yang disarankan e-book untuk mendengar realitas kerja sehari-hari dari praktisi secara langsung saat melakukan eksplorasi karier adalah ...',
+                options: [
+                    'Membuat akun palsu di media sosial',
+                    'Melakukan informational interview dengan praktisi di LinkedIn',
+                    'Menunggu pengumuman lowongan kerja tanpa riset',
+                    'Menebak tugas pekerjaan berdasarkan judul jabatannya saja',
+                    'Hanya membaca brosur promosi perusahaan'
+                ],
+                answer: 1,
+                explanation: 'E-book menyarankan untuk melakukan informational interview dengan praktisi di LinkedIn untuk memahami realitas kerja sehari-hari.'
+            },
+            {
+                id: 'Q21', category: CATEGORIES[2], type: 'PG', difficulty: 'Mudah',
+                indicator: 'Prinsip SMART dalam Goal Setting',
+                question: 'Dalam tahap penetapan tujuan karier (Goal Setting), rumusan target jangka pendek, menengah, dan panjang disarankan menggunakan prinsip SMART yang merupakan singkatan dari ...',
+                options: [
+                    'Simple, Modern, Active, Rapid, True',
+                    'Specific, Measurable, Achievable, Relevant, Time-bound',
+                    'Strong, Meaningful, Accurate, Realistic, Timely',
+                    'Smart, Motivated, Ambitious, Ready, Targeted',
+                    'Strategic, Managed, Aligned, Responsive, Tested'
+                ],
+                answer: 1,
+                explanation: 'SMART adalah Specific, Measurable, Achievable, Relevant, dan Time-bound.'
+            },
+            {
+                id: 'Q22', category: CATEGORIES[2], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Pembagian jangka waktu target karier',
+                question: 'Menurut tahap Goal Setting dalam e-book, pembagian rentang waktu perumusan target karier yang tepat adalah ...',
+                options: [
+                    'Harian, mingguan, dan bulanan',
+                    'Jangka pendek (1 tahun), menengah (3 tahun), dan panjang (5+ tahun)',
+                    'Jangka pendek (5 tahun), menengah (10 tahun), dan panjang (20 tahun)',
+                    'Hanya target satu bulan pertama setelah lulus',
+                    'Tidak perlu menentukan batasan waktu sama sekali'
+                ],
+                answer: 1,
+                explanation: 'Target karier dirumuskan ke dalam jangka pendek (1 tahun), menengah (3 tahun), dan panjang (5+ tahun).'
+            },
+            {
+                id: 'Q23', category: CATEGORIES[2], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Penyusunan rencana aksi (Action Plan)',
+                question: 'Tujuan utama dari tahap Penyusunan Rencana Aksi (Action Plan) adalah ...',
+                options: [
+                    'Menjembatani kesenjangan kompetensi (skill gap) melalui pelatihan, proyek, komunitas, dan mentor',
+                    'Membandingkan gaji sendiri dengan teman sebaya',
+                    'Menunda pelaksanaan rencana sampai kondisi benar-benar sempurna',
+                    'Menghindari kritik dari mentor atau guru BK',
+                    'Mengabaikan kekurangan keterampilan yang dimiliki'
+                ],
+                answer: 0,
+                explanation: 'Action Plan berfungsi menjembatani kesenjangan kompetensi (skill gap) melalui pelatihan, proyek, organisasi/komunitas, dan pencarian mentor.'
+            },
+            {
+                id: 'Q24', category: CATEGORIES[2], type: 'PG', difficulty: 'Mudah',
+                indicator: 'Tips konsistensi Action Plan',
+                question: 'Agar rencana aksi dapat dijalankan secara konsisten tanpa terasa memberatkan, tips yang diberikan dalam e-book adalah ...',
+                options: [
+                    'Menyelesaikan semua target besar dalam satu malam',
+                    'Memecah target besar menjadi tugas mingguan kecil agar konsisten dikerjakan',
+                    'Menunggu motivasi datang secara tiba-tiba',
+                    'Tidak mencatat kemajuan yang telah dicapai',
+                    'Mengubah tujuan utama setiap minggu'
+                ],
+                answer: 1,
+                explanation: 'Memecah target besar menjadi tugas mingguan kecil membantu menjaga konsistensi pelaksanaan rencana aksi.'
+            },
+            {
+                id: 'Q25', category: CATEGORIES[2], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Implementasi, evaluasi, dan adaptasi',
+                question: 'Pada tahap kelima (Implementasi, Evaluasi & Adaptasi), seberapa sering disarankan melakukan evaluasi terhadap rencana karier yang sedang dijalankan?',
+                options: [
+                    'Setiap 5 tahun sekali',
+                    'Setiap 6 bulan sekali',
+                    'Hanya ketika mengalami kegagalan besar',
+                    'Tidak perlu dievaluasi jika sudah ditulis',
+                    'Setiap hari sebelum tidur'
+                ],
+                answer: 1,
+                explanation: 'E-book merekomendasikan evaluasi setiap 6 bulan untuk melihat apakah tujuan masih relevan atau perlu disesuaikan.'
+            },
+
+            // --- MATERI 4: PENERAPAN PERENCANAAN KARIER (5 SOAL) ---
+            {
+                id: 'Q26', category: CATEGORIES[3], type: 'PG', difficulty: 'Sulit',
+                indicator: 'Penerapan prinsip SMART pada studi kasus',
+                question: 'Manakah rumusan tujuan karier berikut yang PALING sesuai dengan prinsip SMART?',
+                options: [
+                    'Saya ingin menjadi orang sukses di bidang teknologi suatu saat nanti',
+                    'Saya ingin belajar desain grafis kapan pun ada waktu luang',
+                    'Menyelesaikan sertifikasi Data Analytics dan membuat 3 proyek portofolio dalam 6 bulan ke depan',
+                    'Saya berharap mendapatkan pekerjaan bergaji besar setelah lulus SMK',
+                    'Saya akan mencoba mengikuti berbagai kursus tanpa target waktu tertentu'
+                ],
+                answer: 2,
+                explanation: 'Kalimat tersebut spesifik (Data Analytics), terukur (3 proyek portofolio), relevan, dapat dicapai, dan memiliki batas waktu (6 bulan).'
+            },
+            {
+                id: 'Q27', category: CATEGORIES[3], type: 'PG', difficulty: 'Sulit',
+                indicator: 'Studi kasus identifikasi minat dan kekuatan',
+                question: 'Siti menyadari dirinya sangat menyukai aktivitas komunikasi dan desain visual, serta memiliki nilai hidup yang mengutamakan fleksibilitas kerja. Langkah yang dilakukan Siti dalam kanvas rencana kariernya menunjukkan proses ...',
+                options: [
+                    'Asesmen dan pengenalan diri',
+                    'Evaluasi tahunan perusahaan',
+                    'Negosiasi gaji tahap akhir',
+                    'Pengabaian skill gap',
+                    'Pemilihan pekerjaan jangka pendek'
+                ],
+                answer: 0,
+                explanation: 'Mengidentifikasi minat, bakat/kekuatan, dan nilai hidup (seperti fleksibilitas) adalah inti dari asesmen dan pengenalan diri.'
+            },
+            {
+                id: 'Q28', category: CATEGORIES[3], type: 'PG', difficulty: 'Sulit',
+                indicator: 'Studi kasus pengambilan keputusan karier',
+                question: 'Budi ingin berkarier sebagai UI/UX Designer namun belum menguasai perangkat lunak desain industri. Tindakan penerapan Action Plan yang paling tepat dilakukan Budi adalah ...',
+                options: [
+                    'Mengurungkan niat menjadi desainer dan memilih jurusan lain secara acak',
+                    'Mengikuti pelatihan Figma, membuat proyek portofolio latihan, dan bergabung dengan komunitas desain',
+                    'Langsung melamar sebagai Lead Designer tanpa pengalaman',
+                    'Hanya membaca berita tentang gaji desainer tanpa berlatih',
+                    'Menunggu lulus sekolah baru mulai mengenal Figma'
+                ],
+                answer: 1,
+                explanation: 'Action plan menjembatani skill gap dengan mempelajari keterampilan yang dibutuhkan (Figma), membangun portofolio, dan mengikuti komunitas.'
+            },
+            {
+                id: 'Q29', category: CATEGORIES[3], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Sikap adaptif dalam penerapan perencanaan karier',
+                question: 'Saat melakukan evaluasi semesteran, seorang siswa menemukan bahwa industri yang ia minati mulai banyak menggunakan AI. Prinsip sikap yang tepat sesuai e-book adalah ...',
+                options: [
+                    'Teguh pada visi, namun fleksibel pada cara mencapainya dengan mempelajari keterampilan pendukung AI',
+                    'Menyerah sepenuhnya terhadap rencana karier masa depan',
+                    'Menyalahkan perkembangan teknologi',
+                    'Menolak mempelajari alat kerja baru',
+                    'Mengabaikan hasil evaluasi yang sudah dibuat'
+                ],
+                answer: 0,
+                explanation: 'E-book menekankan prinsip: "Bersikaplah teguh pada visi, namun fleksibel pada cara mencapainya."'
+            },
+            {
+                id: 'Q30', category: CATEGORIES[3], type: 'PG', difficulty: 'Sedang',
+                indicator: 'Identifikasi keterampilan untuk pengembangan diri',
+                question: 'Dalam Kanvas Rencana Karier Pribadi pada e-book, empat elemen utama yang wajib dirumuskan oleh peserta didik adalah ...',
+                options: [
+                    'Gaji impian, nama perusahaan besar, kota tempat tinggal, dan fasilitas kantor',
+                    'Minat & kekuatan utama, bidang/peran karier diminati, target jangka pendek (6–12 bulan), dan keterampilan yang perlu dipelajari',
+                    'Riwayat nilai rapor, jumlah pengikut media sosial, daftar teman dekat, dan hobi olahraga',
+                    'Nama guru pembimbing, jadwal ujian akhir, biaya kuliah, dan alamat sekolah',
+                    'Kelebihan orang lain, kekurangan perusahaan, daftar pekerjaan sementara, dan target pensiun'
+                ],
+                answer: 1,
+                explanation: 'Kanvas Rencana Karier Pribadi memuat: (1) Minat & Kekuatan Utama, (2) Bidang/Peran Karier Diminati, (3) Target Jangka Pendek 6–12 Bulan, dan (4) Keterampilan yang Perlu Dipelajari.'
+            }
+        ];
+
+        const DEFAULT_DB = {
+            users: [
+                { id: 'U1', name: 'Bu Ratna Dewi, S.Pd.', email: 'guru@careerspace.com', password: 'password123', role: 'guru', className: 'Guru BK', status: 'Aktif' },
+                { id: 'U2', name: 'Andi Pratama', email: 'siswa@careerspace.com', password: 'password123', role: 'siswa', className: 'XII IPA 1', status: 'Aktif' },
+                { id: 'U3', name: 'Siti Aisyah', email: 'siti@careerspace.com', password: 'password123', role: 'siswa', className: 'XII IPA 1', status: 'Aktif' },
+                { id: 'U4', name: 'Budi Santoso', email: 'budi@careerspace.com', password: 'password123', role: 'siswa', className: 'XII IPS 2', status: 'Aktif' }
+            ],
+            questions: DEFAULT_QUESTIONS,
+            exams: [
+                {
+                    id: 'EX1',
+                    title: 'Evaluasi Pemahaman Karier (Utama)',
+                    description: 'Ujian evaluasi komprehensif berdasarkan e-book Pengertian Karier & Pentingnya Perencanaan Karier.',
+                    targetClass: 'Semua Kelas',
+                    questionCount: 30,
+                    duration: 45, // menit
+                    startDate: '2026-01-01T08:00',
+                    endDate: '2026-12-31T23:59',
+                    kkm: 75,
+                    shuffleQuestions: true,
+                    shuffleOptions: false,
+                    maxAttempts: 2,
+                    showResult: true,
+                    showDiscussion: true,
+                    status: 'Dipublikasikan' // Draft | Dipublikasikan | Nonaktif
+                }
+            ],
+            results: [
+                {
+                    id: 'RES1',
+                    examId: 'EX1',
+                    examTitle: 'Evaluasi Pemahaman Karier (Utama)',
+                    studentId: 'U3',
+                    studentName: 'Siti Aisyah',
+                    className: 'XII IPA 1',
+                    correct: 26,
+                    wrong: 4,
+                    score: 87,
+                    kkm: 75,
+                    passed: true,
+                    timeSpentSec: 1620,
+                    completedAt: '2026-12-17T10:25:00',
+                    answers: {},
+                    categoryStats: {
+                        [CATEGORIES[0]]: { correct: 7, total: 8 },
+                        [CATEGORIES[1]]: { correct: 6, total: 7 },
+                        [CATEGORIES[2]]: { correct: 9, total: 10 },
+                        [CATEGORIES[3]]: { correct: 4, total: 5 }
+                    }
+                },
+                {
+                    id: 'RES2',
+                    examId: 'EX1',
+                    examTitle: 'Evaluasi Pemahaman Karier (Utama)',
+                    studentId: 'U4',
+                    studentName: 'Budi Santoso',
+                    className: 'XII IPS 2',
+                    correct: 20,
+                    wrong: 10,
+                    score: 67,
+                    kkm: 75,
+                    passed: false,
+                    timeSpentSec: 2100,
+                    completedAt: '2026-12-17T11:10:00',
+                    answers: {},
+                    categoryStats: {
+                        [CATEGORIES[0]]: { correct: 6, total: 8 },
+                        [CATEGORIES[1]]: { correct: 5, total: 7 },
+                        [CATEGORIES[2]]: { correct: 6, total: 10 },
+                        [CATEGORIES[3]]: { correct: 3, total: 5 }
+                    }
+                }
+            ],
+            notifications: [
+                { id: 'N1', target: 'all', text: 'Ujian "Evaluasi Pemahaman Karier (Utama)" telah dipublikasikan.', time: 'Baru saja' }
+            ]
+        };
+
+        /* =========================================================================
+         * 2. STATE & HELPER PENYIMPANAN (localStorage)
+         * ========================================================================= */
+        function loadDB() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_DB));
+                return structuredClone(DEFAULT_DB);
+            }
+            try { return JSON.parse(raw); } catch { return structuredClone(DEFAULT_DB); }
+        }
+        function saveDB(db) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        }
+        function getSession() {
+            try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; }
+        }
+        function setSession(user) {
+            if (user) localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+            else localStorage.removeItem(SESSION_KEY);
+        }
+        function getActiveExam() {
+            try { return JSON.parse(localStorage.getItem(ACTIVE_EXAM_KEY)); } catch { return null; }
+        }
+        function setActiveExam(data) {
+            if (data) localStorage.setItem(ACTIVE_EXAM_KEY, JSON.stringify(data));
+            else localStorage.removeItem(ACTIVE_EXAM_KEY);
+        }
+
+        let DB = loadDB();
+        let state = {
+            currentUser: getSession(),
+            roleLoginTab: 'siswa',
+            page: 'beranda',
+            sidebarOpen: false,
+            selectedExamForInstruction: null,
+            selectedResultForView: null,
+            cbtTimerInterval: null,
+            classFilter: 'Semua',
+            questionCategoryFilter: 'Semua',
+            selectedExamForAnalysis: 'EX1'
+        };
+
+        /* =========================================================================
+         * 3. UI UTILITIES (TOAST & MODAL)
+         * ========================================================================= */
+        function showToast(msg, type = 'success') {
+            const root = document.getElementById('toast-root');
+            const el = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-babyblue-600' : 'bg-slate-900';
+            el.className = `${bg} text-white px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2.5 fade-in pointer-events-auto`;
+            el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 text-butter-300"></i><span>${msg}</span>`;
+            root.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        function openModal(htmlContent) {
+            const root = document.getElementById('modal-root');
+            const card = document.getElementById('modal-card');
+            card.innerHTML = htmlContent;
+            root.classList.remove('hidden');
+            root.classList.add('flex');
+            lucide.createIcons();
+        }
+        function closeModal() {
+            const root = document.getElementById('modal-root');
+            root.classList.add('hidden');
+            root.classList.remove('flex');
+        }
+        document.getElementById('modal-root').addEventListener('click', (e) => {
+            if (e.target.id === 'modal-root') closeModal();
+        });
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        /* =========================================================================
+         * 4. ROUTER & RENDER UTAMA
+         * ========================================================================= */
+        function render() {
+            if (state.cbtTimerInterval) {
+                clearInterval(state.cbtTimerInterval);
+                state.cbtTimerInterval = null;
+            }
+            const app = document.getElementById('app');
+
+            if (!state.currentUser) {
+                app.innerHTML = renderLoginPage();
+                lucide.createIcons();
+                return;
+            }
+
+            // Cek apakah siswa sedang mengerjakan ujian CBT aktif
+            const activeExam = getActiveExam();
+            if (state.currentUser.role === 'siswa' && activeExam && activeExam.studentId === state.currentUser.id && state.page === 'cbt-run') {
+                app.innerHTML = renderCBTPage(activeExam);
+                lucide.createIcons();
+                startCBTTimer();
+                return;
+            }
+
+            app.innerHTML = renderDashboardLayout();
+            lucide.createIcons();
+        }
+
+        /* =========================================================================
+         * 5. HALAMAN LOGIN (GURU & SISWA)
+         * ========================================================================= */
+        function renderLoginPage() {
+            const isGuru = state.roleLoginTab === 'guru';
+            return `
+                <div class="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-babyblue-100 via-white to-butter-100">
+                    <div class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 bg-white rounded-3xl shadow-xl shadow-babyblue-200/50 border border-babyblue-200 overflow-hidden fade-in">
+                        <!-- Kolom Kiri: Branding & Informasi Akun Demo -->
+                        <div class="p-8 sm:p-10 bg-gradient-to-br from-babyblue-500 to-babyblue-700 text-white flex flex-col justify-between">
+                            <div>
+                                <div class="inline-flex items-center gap-2.5 bg-white/15 backdrop-blur-xs px-3.5 py-2 rounded-2xl border border-white/25 mb-6">
+                                    <div class="w-8 h-8 rounded-xl bg-butter-300 text-slate-900 flex items-center justify-center font-bold shadow-xs">
+                                        <i data-lucide="compass" class="w-5 h-5"></i>
+                                    </div>
+                                    <span class="font-bold tracking-tight text-lg">CareerSpace CBT</span>
+                                </div>
+                                <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight mb-3">
+                                    Computer Based Test – Evaluasi Pemahaman Karier
+                                </h1>
+                                <p class="text-babyblue-100 text-sm leading-relaxed mb-6">
+                                    Platform evaluasi pembelajaran layanan Bimbingan & Konseling Karier tingkat SMA/SMK berbasis e-book <em>"Pengertian Karier & Pentingnya Perencanaan Karier"</em>.
+                                </p>
+                            </div>
+
+                            <!-- Info Akun Demo -->
+                            <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-4 border border-white/20 space-y-2.5 text-xs">
+                                <div class="font-bold text-butter-200 flex items-center gap-1.5 uppercase tracking-wider">
+                                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i> Akun Demo (Penyimpanan Lokal)
+                                </div>
+                                <div class="grid grid-cols-1 gap-2">
+                                    <div class="bg-white/10 p-2.5 rounded-xl flex justify-between items-center">
+                                        <div>
+                                            <div class="font-semibold text-white">Guru BK</div>
+                                            <div class="text-babyblue-100">guru@careerspace.com / password123</div>
+                                        </div>
+                                        <button onclick="quickFillLogin('guru')" class="px-2.5 py-1 bg-butter-300 text-slate-900 font-bold rounded-lg hover:bg-butter-200 transition">Isi</button>
+                                    </div>
+                                    <div class="bg-white/10 p-2.5 rounded-xl flex justify-between items-center">
+                                        <div>
+                                            <div class="font-semibold text-white">Siswa (Andi)</div>
+                                            <div class="text-babyblue-100">siswa@careerspace.com / password123</div>
+                                        </div>
+                                        <button onclick="quickFillLogin('siswa')" class="px-2.5 py-1 bg-butter-300 text-slate-900 font-bold rounded-lg hover:bg-butter-200 transition">Isi</button>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-babyblue-100/90 leading-snug pt-1">
+                                    *Mode demonstrasi menggunakan <strong>localStorage</strong>. Data tersimpan aman di browser ini dan tidak tersinkronisasi antarperangkat.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Kolom Kanan: Form Login -->
+                        <div class="p-8 sm:p-10 flex flex-col justify-center">
+                            <h2 class="text-xl font-bold text-slate-900 mb-1">Selamat Datang Kembali</h2>
+                            <p class="text-xs text-slate-500 mb-6">Pilih peran Anda dan masuk menggunakan email serta password.</p>
+
+                            <!-- Tab Pilih Peran -->
+                            <div class="grid grid-cols-2 gap-2 p-1.5 bg-babyblue-50 rounded-2xl border border-babyblue-200 mb-6">
+                                <button onclick="state.roleLoginTab='siswa'; render();" class="py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition ${!isGuru ? 'bg-white text-babyblue-700 shadow-xs border border-babyblue-200' : 'text-slate-500 hover:text-slate-700'}">
+                                    <i data-lucide="graduation-cap" class="w-4 h-4"></i> Login Siswa
+                                </button>
+                                <button onclick="state.roleLoginTab='guru'; render();" class="py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition ${isGuru ? 'bg-white text-babyblue-700 shadow-xs border border-babyblue-200' : 'text-slate-500 hover:text-slate-700'}">
+                                    <i data-lucide="briefcase" class="w-4 h-4"></i> Login Guru
+                                </button>
+                            </div>
+
+                            <form onsubmit="handleLogin(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email / Username</label>
+                                    <div class="relative">
+                                        <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                        <input id="login-email" type="email" required value="${isGuru ? 'guru@careerspace.com' : 'siswa@careerspace.com'}" placeholder="Masukkan email..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-babyblue-400 focus:outline-none text-sm transition">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+                                    <div class="relative">
+                                        <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                        <input id="login-password" type="password" required value="password123" placeholder="Masukkan password..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-babyblue-400 focus:outline-none text-sm transition">
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-babyblue-500 to-babyblue-600 hover:from-babyblue-600 hover:to-babyblue-700 text-white font-bold text-sm shadow-md shadow-babyblue-200 transition flex items-center justify-center gap-2 mt-2">
+                                    <span>Masuk sebagai ${isGuru ? 'Guru BK' : 'Siswa'}</span>
+                                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function quickFillLogin(role) {
+            state.roleLoginTab = role;
+            render();
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const pass = document.getElementById('login-password').value;
+            const user = DB.users.find(u => u.email.toLowerCase() === email && u.password === pass);
+
+            if (!user) {
+                showToast('Email atau password salah!', 'error');
+                return;
+            }
+            if (user.role !== state.roleLoginTab) {
+                showToast(`Akun ini terdaftar sebagai ${user.role.toUpperCase()}. Silakan pindah tab login.`, 'error');
+                return;
+            }
+            state.currentUser = user;
+            state.page = 'beranda';
+            setSession(user);
+            showToast(`Berhasil masuk sebagai ${user.name}`);
+            render();
+        }
+
+        function handleLogout() {
+            state.currentUser = null;
+            state.page = 'beranda';
+            setSession(null);
+            showToast('Anda telah keluar dari aplikasi.', 'info');
+            render();
+        }
+
+        /* =========================================================================
+         * 6. LAYOUT DASHBOARD (SIDEBAR + HEADER)
+         * ========================================================================= */
+        function renderDashboardLayout() {
+            const isGuru = state.currentUser.role === 'guru';
+            const navItems = isGuru ? [
+                { id: 'beranda', label: 'Beranda', icon: 'layout-dashboard' },
+                { id: 'data-siswa', label: 'Data Siswa', icon: 'users' },
+                { id: 'bank-soal', label: 'Bank Soal', icon: 'book-open-check' },
+                { id: 'manajemen-ujian', label: 'Manajemen Ujian', icon: 'file-edit' },
+                { id: 'monitoring', label: 'Monitoring', icon: 'activity' },
+                { id: 'analisis', label: 'Hasil dan Analisis', icon: 'bar-chart-3' },
+                { id: 'profil', label: 'Profil', icon: 'user-cog' }
+            ] : [
+                { id: 'beranda', label: 'Beranda', icon: 'home' },
+                { id: 'ujian-tersedia', label: 'Ujian Tersedia', icon: 'clipboard-list' },
+                { id: 'riwayat-ujian', label: 'Riwayat Ujian', icon: 'history' },
+                { id: 'hasil-ujian', label: 'Hasil Ujian', icon: 'award' },
+                { id: 'profil', label: 'Profil', icon: 'user' }
+            ];
+
+            let pageContent = '';
+            if (isGuru) {
+                if (state.page === 'beranda') pageContent = renderGuruBeranda();
+                else if (state.page === 'data-siswa') pageContent = renderGuruDataSiswa();
+                else if (state.page === 'bank-soal') pageContent = renderGuruBankSoal();
+                else if (state.page === 'manajemen-ujian') pageContent = renderGuruManajemenUjian();
+                else if (state.page === 'monitoring') pageContent = renderGuruMonitoring();
+                else if (state.page === 'analisis') pageContent = renderGuruAnalisis();
+                else if (state.page === 'profil') pageContent = renderProfilPage();
+                else pageContent = renderGuruBeranda();
+            } else {
+                if (state.page === 'beranda') pageContent = renderSiswaBeranda();
+                else if (state.page === 'ujian-tersedia') pageContent = renderSiswaUjianTersedia();
+                else if (state.page === 'petunjuk-ujian') pageContent = renderSiswaPetunjukUjian();
+                else if (state.page === 'riwayat-ujian') pageContent = renderSiswaRiwayatUjian();
+                else if (state.page === 'hasil-ujian') pageContent = renderSiswaHasilUjian();
+                else if (state.page === 'profil') pageContent = renderProfilPage();
+                else pageContent = renderSiswaBeranda();
+            }
+
+            return `
+                <div class="flex min-h-screen bg-butter-50/70">
+                    <!-- Overlay Mobile Sidebar -->
+                    ${state.sidebarOpen ? `<div onclick="state.sidebarOpen=false; render();" class="fixed inset-0 bg-slate-900/40 z-30 lg:hidden"></div>` : ''}
+
+                    <!-- Sidebar -->
+                    <aside class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-babyblue-200 flex flex-col transition-transform duration-200 ${state.sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}">
+                        <div class="p-5 border-b border-babyblue-100 flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-babyblue-400 to-butter-300 flex items-center justify-center text-slate-900 shadow-xs">
+                                <i data-lucide="compass" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="font-extrabold text-slate-900 text-sm leading-tight">CareerSpace CBT</div>
+                                <div class="text-[11px] font-semibold text-babyblue-600">${isGuru ? 'Panel Guru BK' : 'Portal Siswa'}</div>
+                            </div>
+                        </div>
+
+                        <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+                            ${navItems.map(item => `
+                                <button onclick="state.page='${item.id}'; state.sidebarOpen=false; render();" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition ${state.page === item.id ? 'bg-babyblue-100 text-babyblue-700 border border-babyblue-200 shadow-2xs' : 'text-slate-600 hover:bg-butter-100/70 hover:text-slate-900'}">
+                                    <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+                                    <span>${item.label}</span>
+                                </button>
+                            `).join('')}
+                        </nav>
+
+                        <div class="p-3 border-t border-babyblue-100">
+                            <button onclick="handleLogout()" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold text-rose-600 hover:bg-rose-50 transition">
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                                <span>Logout</span>
+                            </button>
+                        </div>
+                    </aside>
+
+                    <!-- Area Konten -->
+                    <div class="flex-1 flex flex-col min-w-0">
+                        <!-- Topbar -->
+                        <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-babyblue-200 px-4 sm:px-6 h-16 flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <button onclick="state.sidebarOpen=true; render();" class="lg:hidden p-2 rounded-xl hover:bg-babyblue-50 text-slate-600">
+                                    <i data-lucide="menu" class="w-5 h-5"></i>
+                                </button>
+                                <span class="text-sm font-bold text-slate-800 hidden sm:inline">Evaluasi Pemahaman Karier • SMA/SMK</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <button onclick="showNotificationsModal()" class="p-2 rounded-xl bg-butter-100 text-butter-600 hover:bg-butter-200 transition relative" title="Notifikasi">
+                                    <i data-lucide="bell" class="w-4 h-4"></i>
+                                    <span class="w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-1.5"></span>
+                                </button>
+                                <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+                                    <div class="w-8 h-8 rounded-full bg-babyblue-200 text-babyblue-700 font-bold text-xs flex items-center justify-center">
+                                        ${state.currentUser.name.charAt(0).toUpperCase()}
+                                    </div>
+                                    <div class="hidden sm:block leading-tight">
+                                        <div class="text-xs font-bold text-slate-900">${state.currentUser.name}</div>
+                                        <div class="text-[11px] text-slate-500">${state.currentUser.className}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </header>
+
+                        <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto fade-in">
+                            ${pageContent}
+                        </main>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showNotificationsModal() {
+            const list = DB.notifications.slice(-5).reverse();
+            openModal(`
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-lg text-slate-900 flex items-center gap-2"><i data-lucide="bell" class="w-5 h-5 text-babyblue-600"></i> Notifikasi</h3>
+                    <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div class="space-y-2.5">
+                    ${list.length ? list.map(n => `
+                        <div class="p-3 rounded-xl bg-babyblue-50 border border-babyblue-100 text-xs">
+                            <div class="font-medium text-slate-800">${n.text}</div>
+                            <div class="text-slate-400 mt-1">${n.time}</div>
+                        </div>
+                    `).join('') : '<p class="text-sm text-slate-500">Belum ada notifikasi.</p>'}
+                </div>
+            `);
+        }
+
+        /* =========================================================================
+         * 7. HALAMAN DASHBOARD GURU
+         * ========================================================================= */
+        function renderGuruBeranda() {
+            const students = DB.users.filter(u => u.role === 'siswa');
+            const totalExams = DB.exams.length;
+            const totalQuestions = DB.questions.length;
+            const uniqueDone = new Set(DB.results.map(r => r.studentId)).size;
+            const avgScore = DB.results.length ? Math.round(DB.results.reduce((a, b) => a + b.score, 0) / DB.results.length) : 0;
+
+            return `
+                <div class="space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h1 class="text-2xl font-extrabold text-slate-900">Ringkasan Dashboard Guru BK</h1>
+                            <p class="text-sm text-slate-500">Pantau pelaksanaan evaluasi pemahaman karier siswa secara terpusat.</p>
+                        </div>
+                        <button onclick="state.page='manajemen-ujian'; render();" class="px-4 py-2.5 rounded-xl bg-babyblue-500 hover:bg-babyblue-600 text-white text-sm font-bold flex items-center gap-2 shadow-sm transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Buat Ujian Baru
+                        </button>
+                    </div>
+
+                    <!-- Kartu Statistik -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                        ${[
+                            { label: 'Total Siswa', val: students.length, icon: 'users', bg: 'bg-babyblue-100 text-babyblue-700' },
+                            { label: 'Total Ujian', val: totalExams, icon: 'file-text', bg: 'bg-butter-200 text-slate-800' },
+                            { label: 'Total Soal', val: totalQuestions, icon: 'book-open', bg: 'bg-babyblue-100 text-babyblue-700' },
+                            { label: 'Sudah Mengerjakan', val: uniqueDone, icon: 'user-check', bg: 'bg-emerald-100 text-emerald-700' },
+                            { label: 'Rata-rata Nilai', val: avgScore, icon: 'trending-up', bg: 'bg-butter-200 text-slate-800' }
+                        ].map(c => `
+                            <div class="bg-white p-5 rounded-2xl border border-babyblue-200 shadow-2xs flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-2xl ${c.bg} flex items-center justify-center shrink-0">
+                                    <i data-lucide="${c.icon}" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <div class="text-2xl font-extrabold text-slate-900">${c.val}</div>
+                                    <div class="text-xs font-medium text-slate-500">${c.label}</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Grafik & Info Sumber E-Book -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-babyblue-200 shadow-2xs">
+                            <h2 class="font-bold text-slate-900 mb-4 flex items-center gap-2"><i data-lucide="bar-chart-2" class="w-5 h-5 text-babyblue-600"></i> Distribusi Nilai Hasil Ujian</h2>
+                            <div class="space-y-3">
+                                ${DB.results.length ? DB.results.map(r => `
+                                    <div>
+                                        <div class="flex justify-between text-xs font-semibold mb-1">
+                                            <span>${r.studentName} (${r.className})</span>
+                                            <span class="${r.passed ? 'text-emerald-600' : 'text-rose-600'}">${r.score} ${r.passed ? '• Tuntas' : '• Belum Tuntas'}</span>
+                                        </div>
+                                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full rounded-full ${r.passed ? 'bg-babyblue-500' : 'bg-butter-400'}" style="width: ${r.score}%"></div>
+                                        </div>
+                                    </div>
+                                `).join('') : '<p class="text-sm text-slate-500">Belum ada hasil ujian.</p>'}
+                            </div>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-babyblue-50 to-butter-100 p-6 rounded-2xl border border-butter-200 flex flex-col justify-between">
+                            <div>
+                                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-babyblue-700 text-[11px] font-bold mb-3 border border-babyblue-200">
+                                    <i data-lucide="book" class="w-3.5 h-3.5"></i> Sumber Materi Utama
+                                </div>
+                                <h3 class="font-bold text-slate-900 text-base mb-2">Pengertian Karier & Pentingnya Perencanaan Karier</h3>
+                                <ul class="text-xs text-slate-600 space-y-1.5">
+                                    <li>• Materi 1: Pengertian Karier (8 soal)</li>
+                                    <li>• Materi 2: Pentingnya Perencanaan Karier (7 soal)</li>
+                                    <li>• Materi 3: Lima Tahapan Strategis (10 soal)</li>
+                                    <li>• Materi 4: Penerapan Perencanaan Karier (5 soal)</li>
+                                </ul>
+                            </div>
+                            <button onclick="state.page='bank-soal'; render();" class="mt-4 w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:opacity-90 transition">Kelola Bank Soal</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- 7.2 MANAJEMEN DATA SISWA ---
+        function renderGuruDataSiswa() {
+            const allStudents = DB.users.filter(u => u.role === 'siswa');
+            const classes = ['Semua', ...new Set(allStudents.map(s => s.className))];
+            const filtered = state.classFilter === 'Semua' ? allStudents : allStudents.filter(s => s.className === state.classFilter);
+
+            return `
+                <div class="space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h1 class="text-2xl font-extrabold text-slate-900">Manajemen Data Siswa</h1>
+                            <p class="text-sm text-slate-500">Tambah, edit, hapus, dan kelompokkan siswa berdasarkan kelas.</p>
+                        </div>
+                        <button onclick="openStudentForm()" class="px-4 py-2.5 rounded-xl bg-babyblue-500 hover:bg-babyblue-600 text-white text-sm font-bold flex items-center gap-2">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Siswa
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        ${classes.map(c => `
+                            <button onclick="state.classFilter='${c}'; render();" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition ${state.classFilter === c ? 'bg-babyblue-500 text-white border-babyblue-500' : 'bg-white text-slate-600 border-babyblue-200 hover:bg-butter-100'}">${c}</button>
+                        `).join('')}
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-babyblue-200 overflow-x-auto shadow-2xs">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-babyblue-50 text-slate-700 text-xs uppercase">
+                                <tr>
+                                    <th class="px-5 py-3.5">Nama Siswa</th>
+                                    <th class="px-5 py-3.5">Kelas</th>
+                                    <th class="px-5 py-3.5">Username / Email</th>
+                                    <th class="px-5 py-3.5">Status</th>
+                                    <th class="px-5 py-3.5 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${filtered.map(s => `
+                                    <tr class="hover:bg-butter-50/50">
+                                        <td class="px-5 py-3.5 font-semibold text-slate-900">${s.name}</td>
+                                        <td class="px-5 py-3.5">${s.className}</td>
+                                        <td class="px-5 py-3.5 text-slate-500">${s.email}</td>
+                                        <td class="px-5 py-3.5"><span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">${s.status || 'Aktif'}</span></td>
+                                        <td class="px-5 py-3.5 text-right space-x-1">
+                                            <button onclick="openStudentForm('${s.id}')" class="p-1.5 rounded-lg bg-butter-100 text-slate-700 hover:bg-butter-200"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                            <button onclick="deleteStudent('${s.id}')" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openStudentForm(id = null) {
+            const s = id ? DB.users.find(u => u.id === id) : { name: '', className: 'XII IPA 1', email: '', password: 'password123', status: 'Aktif' };
+            openModal(`
+                <h3 class="font-bold text-lg mb-4">${id ? 'Edit Data Siswa' : 'Tambah Siswa Baru'}</h3>
+                <form onsubmit="saveStudent(event, '${id || ''}')" class="space-y-3">
+                    <div>
+                        <label class="text-xs font-semibold">Nama Lengkap</label>
+                        <input id="stu-name" required value="${s.name}" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold">Kelas</label>
+                        <input id="stu-class" required value="${s.className}" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold">Email / Username</label>
+                        <input id="stu-email" type="email" required value="${s.email}" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold">Password</label>
+                        <input id="stu-pass" required value="${s.password}" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border text-sm">Batal</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-babyblue-500 text-white font-bold text-sm">Simpan</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveStudent(e, id) {
+            e.preventDefault();
+            const payload = {
+                name: document.getElementById('stu-name').value.trim(),
+                className: document.getElementById('stu-class').value.trim(),
+                email: document.getElementById('stu-email').value.trim(),
+                password: document.getElementById('stu-pass').value,
+                role: 'siswa',
+                status: 'Aktif'
+            };
+            if (id) {
+                const idx = DB.users.findIndex(u => u.id === id);
+                DB.users[idx] = { ...DB.users[idx], ...payload };
+                showToast('Data siswa diperbarui.');
+            } else {
+                DB.users.push({ id: 'U' + Date.now(), ...payload });
+                showToast('Siswa baru ditambahkan.');
+            }
+            saveDB(DB);
+            closeModal();
+            render();
+        }
+
+        function deleteStudent(id) {
+            DB.users = DB.users.filter(u => u.id !== id);
+            saveDB(DB);
+            showToast('Data siswa dihapus.', 'info');
+            render();
+        }
+
+        // --- 7.3 MANAJEMEN BANK SOAL ---
+        function renderGuruBankSoal() {
+            const cats = ['Semua', ...CATEGORIES];
+            const filtered = state.questionCategoryFilter === 'Semua' ? DB.questions : DB.questions.filter(q => q.category === state.questionCategoryFilter);
+            const letters = ['A', 'B', 'C', 'D', 'E'];
+
+            return `
+                <div class="space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h1 class="text-2xl font-extrabold text-slate-900">Manajemen Bank Soal</h1>
+                            <p class="text-sm text-slate-500">Total ${DB.questions.length} soal tersusun sesuai e-book sumber utama.</p>
+                        </div>
+                        <button onclick="openQuestionForm()" class="px-4 py-2.5 rounded-xl bg-babyblue-500 hover:bg-babyblue-600 text-white text-sm font-bold flex items-center gap-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Tambah Soal
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        ${cats.map(c => `
+                            <button onclick="state.questionCategoryFilter='${c}'; render();" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${state.questionCategoryFilter === c ? 'bg-babyblue-500 text-white border-babyblue-500' : 'bg-white text-slate-600 border-babyblue-200 hover:bg-butter-100'}">${c === 'Semua' ? 'Semua Materi' : c.split(':')[0]}</button>
+                        `).join('')}
+                    </div>
+
+                    <div class="space-y-3">
+                        ${filtered.map((q, i) => `
+                            <div class="bg-white p-5 rounded-2xl border border-babyblue-200 shadow-2xs">
+                                <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+                                    <div class="flex flex-wrap gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-babyblue-100 text-babyblue-700 text-[11px] font-bold">${q.category}</span>
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-butter-200 text-slate-800 text-[11px] font-bold">${q.difficulty}</span>
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold">Kunci: ${q.type === 'BS' ? (q.answer === 0 ? 'Benar' : 'Salah') : letters[q.answer]}</span>
+                                    </div>
+                                    <div class="flex gap-1">
+                                        <button onclick="openQuestionForm('${q.id}')" class="p-1.5 rounded-lg bg-butter-100 text-slate-700 hover:bg-butter-200"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                        <button onclick="deleteQuestion('${q.id}')" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                    </div>
+                                </div>
+                                <p class="font-semibold text-sm text-slate-900 mb-2">${i + 1}. ${q.question}</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-600 mb-2">
+                                    ${q.options.map((opt, idx) => `<div class="${idx === q.answer ? 'text-emerald-700 font-bold' : ''}">${letters[idx]}. ${opt}</div>`).join('')}
+                                </div>
+                                <div class="text-xs bg-butter-50 border border-butter-200 p-2.5 rounded-xl text-slate-600">
+                                    <strong>Pembahasan:</strong> ${q.explanation}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function openQuestionForm(id = null) {
+            const q = id ? DB.questions.find(x => x.id === id) : { category: CATEGORIES[0], type: 'PG', difficulty: 'Sedang', indicator: '', question: '', options: ['', '', '', '', ''], answer: 0, explanation: '' };
+            openModal(`
+                <h3 class="font-bold text-lg mb-3">${id ? 'Edit Soal' : 'Tambah Soal Baru'}</h3>
+                <form onsubmit="saveQuestion(event, '${id || ''}')" class="space-y-3 text-sm">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-xs font-semibold">Kategori Materi</label>
+                            <select id="q-cat" class="w-full mt-1 px-3 py-2 rounded-xl border text-xs">
+                                ${CATEGORIES.map(c => `<option value="${c}" ${q.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold">Kesulitan</label>
+                            <select id="q-diff" class="w-full mt-1 px-3 py-2 rounded-xl border text-xs">
+                                ${['Mudah', 'Sedang', 'Sulit'].map(d => `<option ${q.difficulty === d ? 'selected' : ''}>${d}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold">Pertanyaan</label>
+                        <textarea id="q-text" required rows="2" class="w-full mt-1 px-3 py-2 rounded-xl border text-xs">${q.question}</textarea>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-semibold">Pilihan Jawaban (A–E)</label>
+                        ${[0,1,2,3,4].map(i => `<input id="q-opt-${i}" required value="${q.options[i] || ''}" placeholder="Pilihan ${['A','B','C','D','E'][i]}" class="w-full px-3 py-1.5 rounded-lg border text-xs">`).join('')}
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold">Jawaban Benar</label>
+                        <select id="q-ans" class="w-full mt-1 px-3 py-2 rounded-xl border text-xs">
+                            ${['A','B','C','D','E'].map((l,i) => `<option value="${i}" ${q.answer === i ? 'selected' : ''}>Pilihan ${l}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold">Pembahasan</label>
+                        <textarea id="q-exp" required rows="2" class="w-full mt-1 px-3 py-2 rounded-xl border text-xs">${q.explanation}</textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs">Batal</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-babyblue-500 text-white font-bold text-xs">Simpan Soal</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveQuestion(e, id) {
+            e.preventDefault();
+            const payload = {
+                category: document.getElementById('q-cat').value,
+                type: 'PG',
+                difficulty: document.getElementById('q-diff').value,
+                question: document.getElementById('q-text').value.trim(),
+                options: [0,1,2,3,4].map(i => document.getElementById(`q-opt-${i}`).value.trim()),
+                answer: parseInt(document.getElementById('q-ans').value),
+                explanation: document.getElementById('q-exp').value.trim()
+            };
+            if (id) {
+                const idx = DB.questions.findIndex(x => x.id === id);
+                DB.questions[idx] = { ...DB.questions[idx], ...payload };
+                showToast('Soal berhasil diperbarui.');
+            } else {
+                DB.questions.push({ id: 'Q' + Date.now(), ...payload });
+                showToast('Soal baru berhasil ditambahkan.');
+            }
+            saveDB(DB);
+            closeModal();
+            render();
+        }
+
+        function deleteQuestion(id) {
+            DB.questions = DB.questions.filter(q => q.id !== id);
+            saveDB(DB);
+            showToast('Soal dihapus.', 'info');
+            render();
+        }
+
+        // --- 7.4 MANAJEMEN UJIAN ---
+        function renderGuruManajemenUjian() {
+            return `
+                <div class="space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h1 class="text-2xl font-extrabold text-slate-900">Manajemen & Pengaturan Ujian</h1>
+                            <p class="text-sm text-slate-500">Atur durasi, KKM, pengacakan soal, dan publikasikan ujian.</p>
+                        </div>
+                        <button onclick="openExamForm()" class="px-4 py-2.5 rounded-xl bg-babyblue-500 hover:bg-babyblue-600 text-white text-sm font-bold flex items-center gap-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Buat Ujian
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${DB.exams.map(ex => `
+                            <div class="bg-white p-6 rounded-2xl border border-babyblue-200 shadow-2xs flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between gap-2 mb-2">
+                                        <span class="px-3 py-1 rounded-full text-xs font-bold ${ex.status === 'Dipublikasikan' ? 'bg-emerald-100 text-emerald-700' : ex.status === 'Nonaktif' ? 'bg-rose-100 text-rose-700' : 'bg-butter-200 text-slate-800'}">${ex.status}</span>
+                                        <span class="text-xs text-slate-500">${ex.targetClass}</span>
+                                    </div>
+                                    <h3 class="font-bold text-lg text-slate-900">${ex.title}</h3>
+                                    <p class="text-xs text-slate-500 mt-1 mb-4">${ex.description}</p>
+                                    <div class="grid grid-cols-3 gap-2 text-center text-xs bg-babyblue-50 p-3 rounded-xl border border-babyblue-100 mb-4">
+                                        <div><div class="font-bold text-slate-900">${ex.questionCount}</div><div class="text-slate-500">Soal</div></div>
+                                        <div><div class="font-bold text-slate-900">${ex.duration} mnt</div><div class="text-slate-500">Durasi</div></div>
+                                        <div><div class="font-bold text-slate-900">${ex.kkm}</div><div class="text-slate-500">KKM</div></div>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <button onclick="setExamStatus('${ex.id}', 'Dipublikasikan')" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold hover:bg-emerald-600">Publikasikan</button>
+                                    <button onclick="setExamStatus('${ex.id}', 'Nonaktif')" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-600">Nonaktifkan</button>
+                                    <button onclick="openExamForm('${ex.id}')" class="px-3 py-1.5 rounded-xl bg-butter-200 text-slate-900 text-xs font-bold hover:bg-butter-300">Edit Pengaturan</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function setExamStatus(id, status) {
+            const ex = DB.exams.find(e => e.id === id);
+            if (!ex) return;
+            ex.status = status;
+            if (status === 'Dipublikasikan') {
+                DB.notifications.push({ id: 'N' + Date.now(), target: 'all', text: `Ujian "${ex.title}" telah dipublikasikan.`, time: 'Baru saja' });
+            }
+            saveDB(DB);
+            showToast(`Status ujian diubah menjadi: ${status}`);
+            render();
+        }
+
+        function openExamForm(id = null) {
+            const ex = id ? DB.exams.find(e => e.id === id) : { title: '', description: '', targetClass: 'Semua Kelas', questionCount: 30, duration: 45, kkm: 75, shuffleQuestions: true, shuffleOptions: false, maxAttempts: 1, showResult: true, showDiscussion: true, status: 'Draft' };
+            openModal(`
+                <h3 class="font-bold text-lg mb-3">${id ? 'Edit Pengaturan Ujian' : 'Buat Ujian Baru'}</h3>
+                <form onsubmit="saveExam(event, '${id || ''}')" class="space-y-3 text-xs">
+                    <div><label class="font-semibold">Nama Ujian</label><input id="ex-title" required value="${ex.title}" class="w-full mt-1 px-3 py-2 rounded-xl border"></div>
+                    <div><label class="font-semibold">Deskripsi</label><textarea id="ex-desc" required class="w-full mt-1 px-3 py-2 rounded-xl border">${ex.description}</textarea></div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><label class="font-semibold">Kelas Peserta</label><input id="ex-class" required value="${ex.targetClass}" class="w-full mt-1 px-3 py-2 rounded-xl border"></div>
+                        <div><label class="font-semibold">Jumlah Soal</label><input id="ex-count" type="number" min="1" max="${DB.questions.length}" value="${ex.questionCount}" class="w-full mt-1 px-3 py-2 rounded-xl border"></div>
+                        <div><label class="font-semibold">Durasi (menit)</label><input id="ex-dur" type="number" min="5" value="${ex.duration}" class="w-full mt-1 px-3 py-2 rounded-xl border"></div>
+                        <div><label class="font-semibold">KKM</label><input id="ex-kkm" type="number" min="1" max="100" value="${ex.kkm}" class="w-full mt-1 px-3 py-2 rounded-xl border"></div>
+                    </div>
+                    <div class="flex flex-col gap-1.5 pt-1">
+                        <label class="flex items-center gap-2"><input id="ex-shuf-q" type="checkbox" ${ex.shuffleQuestions ? 'checked' : ''}> Acak urutan soal</label>
+                        <label class="flex items-center gap-2"><input id="ex-show-res" type="checkbox" ${ex.showResult ? 'checked' : ''}> Tampilkan nilai ke siswa</label>
+                        <label class="flex items-center gap-2"><input id="ex-show-disc" type="checkbox" ${ex.showDiscussion ? 'checked' : ''}> Tampilkan pembahasan jawaban</label>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border">Batal</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-babyblue-500 text-white font-bold">Simpan Ujian</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveExam(e, id) {
+            e.preventDefault();
+            const payload = {
+                title: document.getElementById('ex-title').value.trim(),
+                description: document.getElementById('ex-desc').value.trim(),
+                targetClass: document.getElementById('ex-class').value.trim(),
+                questionCount: parseInt(document.getElementById('ex-count').value),
+                duration: parseInt(document.getElementById('ex-dur').value),
+                kkm: parseInt(document.getElementById('ex-kkm').value),
+                shuffleQuestions: document.getElementById('ex-shuf-q').checked,
+                showResult: document.getElementById('ex-show-res').checked,
+                showDiscussion: document.getElementById('ex-show-disc').checked,
+            };
+            if (id) {
+                const idx = DB.exams.findIndex(x => x.id === id);
+                DB.exams[idx] = { ...DB.exams[idx], ...payload };
+                showToast('Pengaturan ujian diperbarui.');
+            } else {
+                DB.exams.push({ id: 'EX' + Date.now(), ...payload, status: 'Draft' });
+                showToast('Ujian baru disimpan sebagai Draft.');
+            }
+            saveDB(DB);
+            closeModal();
+            render();
+        }
+
+        // --- 7.5 MONITORING UJIAN ---
+        function renderGuruMonitoring() {
+            const students = DB.users.filter(u => u.role === 'siswa');
+            return `
+                <div class="space-y-5">
+                    <div>
+                        <h1 class="text-2xl font-extrabold text-slate-900">Monitoring Pengerjaan Ujian</h1>
+                        <p class="text-sm text-slate-500">Status real-time lokal siswa dalam menyelesaikan evaluasi.</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-babyblue-200 overflow-x-auto shadow-2xs">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-babyblue-50 text-slate-700 text-xs uppercase">
+                                <tr>
+                                    <th class="px-5 py-3.5">Nama Siswa</th>
+                                    <th class="px-5 py-3.5">Kelas</th>
+                                    <th class="px-5 py-3.5">Status</th>
+                                    <th class="px-5 py-3.5">Waktu</th>
+                                    <th class="px-5 py-3.5">Nilai</th>
+                                    <th class="px-5 py-3.5">Ketuntasan</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${students.map(s => {
+                                    const res = DB.results.filter(r => r.studentId === s.id).slice(-1)[0];
+                                    return `
+                                        <tr>
+                                            <td class="px-5 py-3.5 font-semibold">${s.name}</td>
+                                            <td class="px-5 py-3.5">${s.className}</td>
+                                            <td class="px-5 py-3.5">
+                                                ${res ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">Selesai</span>' : '<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">Belum Mengerjakan</span>'}
+                                            </td>
+                                            <td class="px-5 py-3.5 text-slate-500">${res ? formatTime(res.timeSpentSec) : '-'}</td>
+                                            <td class="px-5 py-3.5 font-bold">${res ? res.score : '-'}</td>
+                                            <td class="px-5 py-3.5">${res ? (res.passed ? '<span class="text-emerald-600 font-bold">Tuntas</span>' : '<span class="text-rose-600 font-bold">Belum Tuntas</span>') : '-'}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- 7.6 ANALISIS HASIL UJIAN & EKSPOR CSV ---
+        function renderGuruAnalisis() {
+            const results = DB.results;
+            const scores = results.map(r => r.score);
+            const highest = scores.length ? Math.max(...scores) : 0;
+            const lowest = scores.length ? Math.min(...scores) : 0;
+            const avg = scores.length ? Math.round(scores.reduce((a,b) => a+b, 0) / scores.length) : 0;
+            const passedCount = results.filter(r => r.passed).length;
+            const passedPct = results.length ? Math.round((passedCount / results.length) * 100) : 0;
+            const remedial = results.filter(r => !r.passed);
+
+            return `
+                <div class="space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h1 class="text-2xl font-extrabold text-slate-900">Analisis Hasil Ujian</h1>
+                            <p class="text-sm text-slate-500">Rekap nilai, persentase ketuntasan, dan ekspor CSV.</p>
+                        </div>
+                        <button onclick="exportResultsCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center gap-2">
+                            <i data-lucide="download" class="w-4 h-4"></i> Ekspor CSV
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white p-5 rounded-2xl border border-babyblue-200"><div class="text-xs text-slate-500">Nilai Tertinggi</div><div class="text-2xl font-extrabold text-emerald-600">${highest}</div></div>
+                        <div class="bg-white p-5 rounded-2xl border border-babyblue-200"><div class="text-xs text-slate-500">Nilai Terendah</div><div class="text-2xl font-extrabold text-rose-600">${lowest}</div></div>
+                        <div class="bg-white p-5 rounded-2xl border border-babyblue-200"><div class="text-xs text-slate-500">Rata-rata Kelas</div><div class="text-2xl font-extrabold text-babyblue-600">${avg}</div></div>
+                        <div class="bg-white p-5 rounded-2xl border border-babyblue-200"><div class="text-xs text-slate-500">Ketuntasan</div><div class="text-2xl font-extrabold text-slate-900">${passedPct}%</div></div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl border border-babyblue-200">
+                        <h3 class="font-bold text-slate-900 mb-3">Daftar Siswa Belum Mencapai KKM</h3>
+                        ${remedial.length ? remedial.map(r => `
+                            <div class="flex justify-between items-center p-3 rounded-xl bg-rose-50 border border-rose-100 text-sm mb-2">
+                                <span class="font-semibold text-rose-800">${r.studentName} (${r.className})</span>
+                                <span class="font-bold text-rose-600">Nilai: ${r.score} / KKM ${r.kkm}</span>
+                            </div>
+                        `).join('') : '<p class="text-sm text-emerald-600 font-medium">Semua siswa yang sudah mengerjakan telah mencapai KKM.</p>'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function exportResultsCSV() {
+            const headers = ['Nama Siswa', 'Kelas', 'Ujian', 'Benar', 'Salah', 'Nilai', 'KKM', 'Status'];
+            const rows = DB.results.map(r => [r.studentName, r.className, r.examTitle, r.correct, r.wrong, r.score, r.kkm, r.passed ? 'Tuntas' : 'Belum Tuntas']);
+            const csv = [headers.join(','), ...rows.map(row => row.map(v => `"${v}"`).join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'hasil_ujian_careerspace_cbt.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('File CSV hasil ujian berhasil diunduh.');
+        }
+
+        /* =========================================================================
+         * 8. HALAMAN DASHBOARD SISWA
+         * ========================================================================= */
+        function renderSiswaBeranda() {
+            const myResults = DB.results.filter(r => r.studentId === state.currentUser.id);
+            const publishedExams = DB.exams.filter(e => e.status === 'Dipublikasikan');
+            const latest = myResults.slice(-1)[0];
+
+            return `
+                <div class="space-y-6">
+                    <div class="bg-gradient-to-r from-babyblue-400 via-babyblue-300 to-butter-200 p-7 rounded-3xl text-slate-900 shadow-sm border border-babyblue-200">
+                        <h1 class="text-2xl sm:text-3xl font-extrabold mb-1">Halo, ${state.currentUser.name}! 👋</h1>
+                        <p class="text-sm font-medium text-slate-800/90">Kelas ${state.currentUser.className} • Selamat datang di CareerSpace CBT. Siap mengukur pemahaman kariermu hari ini?</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-white p-5 rounded-2xl border border-babyblue-200">
+                            <div class="text-xs text-slate-500">Ujian Tersedia</div>
+                            <div class="text-2xl font-extrabold text-babyblue-600">${publishedExams.length}</div>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-babyblue-200">
+                            <div class="text-xs text-slate-500">Riwayat Ujian</div>
+                            <div class="text-2xl font-extrabold text-slate-900">${myResults.length}</div>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-babyblue-200">
+                            <div class="text-xs text-slate-500">Nilai Terakhir</div>
+                            <div class="text-2xl font-extrabold ${latest ? (latest.passed ? 'text-emerald-600' : 'text-rose-600') : 'text-slate-400'}">${latest ? latest.score : '-'}</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h2 class="font-bold text-lg text-slate-900 mb-3">Ujian Tersedia Untukmu</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${publishedExams.map(ex => `
+                                <div class="bg-white p-6 rounded-2xl border border-babyblue-200 shadow-2xs flex flex-col justify-between">
+                                    <div>
+                                        <span class="px-2.5 py-1 rounded-full bg-butter-200 text-slate-900 text-[11px] font-bold">${ex.duration} Menit • ${ex.questionCount} Soal</span>
+                                        <h3 class="font-bold text-lg text-slate-900 mt-2">${ex.title}</h3>
+                                        <p class="text-xs text-slate-500 mt-1 mb-4">${ex.description}</p>
+                                    </div>
+                                    <button onclick="openExamInstruction('${ex.id}')" class="w-full py-2.5 rounded-xl bg-babyblue-500 hover:bg-babyblue-600 text-white font-bold text-sm transition">Lihat Petunjuk & Mulai</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSiswaUjianTersedia() {
+            const publishedExams = DB.exams.filter(e => e.status === 'Dipublikasikan');
+            return `
+                <div class="space-y-5">
+                    <h1 class="text-2xl font-extrabold text-slate-900">Daftar Ujian Tersedia</h1>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${publishedExams.map(ex => `
+                            <div class="bg-white p-6 rounded-2xl border border-babyblue-200">
+                                <h3 class="font-bold text-lg text-slate-900">${ex.title}</h3>
+                                <p class="text-xs text-slate-500 mt-1 mb-4">${ex.description}</p>
+                                <div class="flex gap-3 text-xs font-semibold text-slate-700 mb-4">
+                                    <span>• ${ex.questionCount} Soal</span>
+                                    <span>• ${ex.duration} Menit</span>
+                                    <span>• KKM ${ex.kkm}</span>
+                                </div>
+                                <button onclick="openExamInstruction('${ex.id}')" class="w-full py-2.5 rounded-xl bg-babyblue-500 text-white font-bold text-sm">Mulai Ujian</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function openExamInstruction(examId) {
+            state.selectedExamForInstruction = DB.exams.find(e => e.id === examId);
+            state.page = 'petunjuk-ujian';
+            render();
+        }
+
+        function renderSiswaPetunjukUjian() {
+            const ex = state.selectedExamForInstruction;
+            if (!ex) { state.page = 'ujian-tersedia'; return renderSiswaUjianTersedia(); }
+            return `
+                <div class="max-w-2xl mx-auto bg-white p-7 sm:p-9 rounded-3xl border border-babyblue-200 shadow-sm">
+                    <span class="px-3 py-1 rounded-full bg-butter-200 text-slate-900 text-xs font-bold">Petunjuk Ujian CBT</span>
+                    <h1 class="text-2xl font-extrabold text-slate-900 mt-3 mb-2">${ex.title}</h1>
+                    <p class="text-sm text-slate-500 mb-6">${ex.description}</p>
+
+                    <div class="grid grid-cols-3 gap-3 text-center bg-babyblue-50 p-4 rounded-2xl border border-babyblue-100 mb-6">
+                        <div><div class="text-xl font-extrabold text-babyblue-700">${ex.questionCount}</div><div class="text-xs text-slate-500">Jumlah Soal</div></div>
+                        <div><div class="text-xl font-extrabold text-babyblue-700">${ex.duration} mnt</div><div class="text-xs text-slate-500">Durasi</div></div>
+                        <div><div class="text-xl font-extrabold text-babyblue-700">${ex.kkm}</div><div class="text-xs text-slate-500">KKM</div></div>
+                    </div>
+
+                    <ul class="text-sm text-slate-600 space-y-2 mb-6 list-disc pl-5">
+                        <li>Jawaban tersimpan otomatis selama pengerjaan.</li>
+                        <li>Gunakan tombol <strong>Tandai untuk Ditinjau</strong> jika masih ragu.</li>
+                        <li>Ujian akan otomatis selesai saat waktu hitung mundur habis.</li>
+                    </ul>
+
+                    <div class="flex gap-3">
+                        <button onclick="state.page='ujian-tersedia'; render();" class="px-5 py-3 rounded-xl border border-slate-200 text-sm font-semibold">Kembali</button>
+                        <button onclick="startCBTExam('${ex.id}')" class="flex-1 py-3 rounded-xl bg-babyblue-500 hover:bg-babyblue-600 text-white font-bold text-sm shadow-sm">Mulai Ujian Sekarang</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function startCBTExam(examId) {
+            const ex = DB.exams.find(e => e.id === examId);
+            let pool = [...DB.questions];
+            if (ex.shuffleQuestions) pool.sort(() => Math.random() - 0.5);
+            const selected = pool.slice(0, Math.min(ex.questionCount, pool.length));
+
+            const sessionExam = {
+                examId: ex.id,
+                examTitle: ex.title,
+                kkm: ex.kkm,
+                studentId: state.currentUser.id,
+                questions: selected,
+                answers: {},
+                flagged: {},
+                currentIdx: 0,
+                remainingSec: ex.duration * 60,
+                totalSec: ex.duration * 60
+            };
+            setActiveExam(sessionExam);
+            state.page = 'cbt-run';
+            showToast('Ujian dimulai! Semoga sukses.', 'info');
+            render();
+        }
+
+        /* =========================================================================
+         * 9. HALAMAN PENGERJAAN CBT (TIMER, AUTO-SAVE, NAVIGASI SOAL)
+         * ========================================================================= */
+        function renderCBTPage(exam) {
+            const q = exam.questions[exam.currentIdx];
+            const letters = ['A', 'B', 'C', 'D', 'E'];
+            const answeredCount = Object.keys(exam.answers).length;
+
+            return `
+                <div class="min-h-screen bg-butter-50 flex flex-col">
+                    <header class="bg-white border-b border-babyblue-200 px-4 sm:px-6 h-16 flex items-center justify-between sticky top-0 z-20">
+                        <div>
+                            <div class="font-extrabold text-slate-900 text-sm sm:text-base">${exam.examTitle}</div>
+                            <div class="text-[11px] text-slate-500">Terjawab: ${answeredCount} / ${exam.questions.length}</div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="px-4 py-1.5 rounded-xl bg-butter-200 border border-butter-300 text-slate-900 font-mono font-extrabold text-base flex items-center gap-2">
+                                <i data-lucide="timer" class="w-4 h-4"></i>
+                                <span id="cbt-timer">${formatTime(exam.remainingSec)}</span>
+                            </div>
+                            <button onclick="confirmFinishCBT()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold">Selesaikan Ujian</button>
+                        </div>
+                    </header>
+
+                    <div class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-4 gap-6">
+                        <!-- Soal Utama -->
+                        <div class="lg:col-span-3 bg-white p-6 sm:p-8 rounded-3xl border border-babyblue-200 shadow-xs flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-4">
+                                    <span class="px-3 py-1 rounded-xl bg-babyblue-100 text-babyblue-700 text-xs font-bold">Soal Nomor ${exam.currentIdx + 1}</span>
+                                    <span class="text-xs font-semibold text-slate-400">${q.category}</span>
+                                </div>
+                                <h2 class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed mb-6">${q.question}</h2>
+
+                                <div class="space-y-2.5">
+                                    ${q.options.map((opt, idx) => {
+                                        const isSelected = exam.answers[q.id] === idx;
+                                        return `
+                                            <button onclick="selectCBTAnswer('${q.id}', ${idx})" class="w-full text-left p-4 rounded-2xl border transition flex items-start gap-3 ${isSelected ? 'bg-babyblue-100 border-babyblue-500 ring-2 ring-babyblue-200' : 'bg-slate-50 border-slate-200 hover:bg-butter-50'}">
+                                                <span class="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${isSelected ? 'bg-babyblue-500 text-white' : 'bg-white border border-slate-300 text-slate-700'}">${letters[idx]}</span>
+                                                <span class="text-sm text-slate-800 pt-0.5">${opt}</span>
+                                            </button>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+
+                            <div class="mt-8 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                                <button onclick="moveCBT(${exam.currentIdx - 1})" ${exam.currentIdx === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl border text-sm font-semibold disabled:opacity-40">Sebelumnya</button>
+                                <button onclick="toggleCBTFlag('${q.id}')" class="px-4 py-2.5 rounded-xl text-sm font-bold border ${exam.flagged[q.id] ? 'bg-butter-300 border-butter-400 text-slate-900' : 'bg-butter-50 border-butter-200 text-slate-700'}">
+                                    ${exam.flagged[q.id] ? 'Ditandai Ragu' : 'Tandai untuk Ditinjau'}
+                                </button>
+                                <button onclick="moveCBT(${exam.currentIdx + 1})" ${exam.currentIdx === exam.questions.length - 1 ? 'disabled' : ''} class="px-5 py-2.5 rounded-xl bg-babyblue-500 text-white text-sm font-bold disabled:opacity-40">Selanjutnya</button>
+                            </div>
+                        </div>
+
+                        <!-- Navigasi Nomor Soal -->
+                        <div class="bg-white p-5 rounded-3xl border border-babyblue-200 shadow-xs h-fit">
+                            <div class="font-bold text-sm text-slate-900 mb-3">Navigasi Nomor Soal</div>
+                            <div class="grid grid-cols-5 gap-2">
+                                ${exam.questions.map((item, idx) => {
+                                    const ans = exam.answers[item.id] !== undefined;
+                                    const flag = exam.flagged[item.id];
+                                    const cur = idx === exam.currentIdx;
+                                    let cls = 'bg-slate-100 text-slate-600 border-slate-200';
+                                    if (flag) cls = 'bg-butter-300 text-slate-900 border-butter-400';
+                                    else if (ans) cls = 'bg-emerald-500 text-white border-emerald-600';
+                                    if (cur) cls += ' ring-2 ring-babyblue-500 ring-offset-1';
+                                    return `<button onclick="moveCBT(${idx})" class="h-9 rounded-xl border text-xs font-bold transition ${cls}">${idx + 1}</button>`;
+                                }).join('')}
+                            </div>
+                            <div class="mt-4 pt-3 border-t text-[11px] text-slate-500 space-y-1">
+                                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Sudah dijawab</div>
+                                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-butter-300 inline-block"></span> Ditandai ragu</div>
+                                <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-slate-200 inline-block"></span> Belum dijawab</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function startCBTTimer() {
+            state.cbtTimerInterval = setInterval(() => {
+                const exam = getActiveExam();
+                if (!exam) return;
+                exam.remainingSec--;
+                setActiveExam(exam);
+                const el = document.getElementById('cbt-timer');
+                if (el) el.textContent = formatTime(Math.max(0, exam.remainingSec));
+                if (exam.remainingSec <= 0) {
+                    clearInterval(state.cbtTimerInterval);
+                    finishCBTExam();
+                }
+            }, 1000);
+        }
+
+        function selectCBTAnswer(qId, optIdx) {
+            const exam = getActiveExam();
+            exam.answers[qId] = optIdx;
+            setActiveExam(exam);
+            render();
+        }
+        function toggleCBTFlag(qId) {
+            const exam = getActiveExam();
+            exam.flagged[qId] = !exam.flagged[qId];
+            setActiveExam(exam);
+            render();
+        }
+        function moveCBT(idx) {
+            const exam = getActiveExam();
+            if (idx < 0 || idx >= exam.questions.length) return;
+            exam.currentIdx = idx;
+            setActiveExam(exam);
+            render();
+        }
+        function confirmFinishCBT() {
+            const exam = getActiveExam();
+            const unanswered = exam.questions.length - Object.keys(exam.answers).length;
+            openModal(`
+                <h3 class="font-bold text-lg text-slate-900 mb-2">Konfirmasi Selesai Ujian</h3>
+                <p class="text-sm text-slate-600 mb-5">${unanswered > 0 ? `Masih ada <strong>${unanswered} soal</strong> yang belum dijawab.` : 'Semua soal sudah dijawab.'} Apakah Anda yakin ingin mengakhiri ujian?</p>
+                <div class="flex justify-end gap-2">
+                    <button onclick="closeModal()" class="px-4 py-2 rounded-xl border text-sm">Lanjutkan Mengerjakan</button>
+                    <button onclick="closeModal(); finishCBTExam();" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-sm">Ya, Selesaikan</button>
+                </div>
+            `);
+        }
+
+        function finishCBTExam() {
+            if (state.cbtTimerInterval) clearInterval(state.cbtTimerInterval);
+            const exam = getActiveExam();
+            if (!exam) return;
+
+            let correct = 0;
+            const catStats = {};
+            exam.questions.forEach(q => {
+                if (!catStats[q.category]) catStats[q.category] = { correct: 0, total: 0 };
+                catStats[q.category].total++;
+                if (exam.answers[q.id] === q.answer) {
+                    correct++;
+                    catStats[q.category].correct++;
+                }
+            });
+            const wrong = exam.questions.length - correct;
+            const score = Math.round((correct / exam.questions.length) * 100);
+            const result = {
+                id: 'RES' + Date.now(),
+                examId: exam.examId,
+                examTitle: exam.examTitle,
+                studentId: state.currentUser.id,
+                studentName: state.currentUser.name,
+                className: state.currentUser.className,
+                correct, wrong, score,
+                kkm: exam.kkm,
+                passed: score >= exam.kkm,
+                timeSpentSec: exam.totalSec - exam.remainingSec,
+                completedAt: new Date().toISOString(),
+                answers: exam.answers,
+                questionsSnapshot: exam.questions,
+                categoryStats: catStats
+            };
+            DB.results.push(result);
+            saveDB(DB);
+            setActiveExam(null);
+            state.selectedResultForView = result;
+            state.page = 'hasil-ujian';
+            showToast('Ujian selesai! Nilai Anda telah tersimpan.');
+            render();
+        }
+
+        // --- 8.3 RIWAYAT & HASIL UJIAN SISWA ---
+        function renderSiswaRiwayatUjian() {
+            const myResults = DB.results.filter(r => r.studentId === state.currentUser.id).reverse();
+            return `
+                <div class="space-y-5">
+                    <h1 class="text-2xl font-extrabold text-slate-900">Riwayat Ujian</h1>
+                    ${myResults.length ? myResults.map(r => `
+                        <div class="bg-white p-5 rounded-2xl border border-babyblue-200 flex flex-wrap items-center justify-between gap-4">
+                            <div>
+                                <div class="font-bold text-slate-900">${r.examTitle}</div>
+                                <div class="text-xs text-slate-500">Waktu: ${formatTime(r.timeSpentSec)} • Benar: ${r.correct} | Salah: ${r.wrong}</div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl font-extrabold ${r.passed ? 'text-emerald-600' : 'text-rose-600'}">${r.score}</span>
+                                <button onclick="state.selectedResultForView=DB.results.find(x=>x.id==='${r.id}'); state.page='hasil-ujian'; render();" class="px-3.5 py-2 rounded-xl bg-babyblue-100 text-babyblue-700 text-xs font-bold">Detail & Pembahasan</button>
+                            </div>
+                        </div>
+                    `).join('') : '<div class="bg-white p-6 rounded-2xl border text-sm text-slate-500">Anda belum memiliki riwayat ujian.</div>'}
+                </div>
+            `;
+        }
+
+        function renderSiswaHasilUjian() {
+            const r = state.selectedResultForView || DB.results.filter(x => x.studentId === state.currentUser.id).slice(-1)[0];
+            if (!r) return `<div class="bg-white p-6 rounded-2xl border text-sm text-slate-500">Belum ada hasil ujian untuk ditampilkan.</div>`;
+            const ex = DB.exams.find(e => e.id === r.examId);
+            const showDisc = ex ? ex.showDiscussion : true;
+            const letters = ['A', 'B', 'C', 'D', 'E'];
+
+            return `
+                <div class="space-y-6">
+                    <div class="bg-white p-7 rounded-3xl border border-babyblue-200 text-center shadow-xs">
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${r.passed ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${r.passed ? 'TUNTAS' : 'BELUM TUNTAS'}</span>
+                        <h1 class="text-2xl font-extrabold text-slate-900 mt-3">${r.examTitle}</h1>
+                        <p class="text-sm text-slate-500 mb-5">${r.studentName} • ${r.className} • Waktu: ${formatTime(r.timeSpentSec)}</p>
+                        <div class="text-5xl font-extrabold ${r.passed ? 'text-babyblue-600' : 'text-rose-600'} mb-4">${r.score}</div>
+                        <div class="flex justify-center gap-6 text-sm font-semibold">
+                            <span class="text-emerald-600">Benar: ${r.correct}</span>
+                            <span class="text-rose-600">Salah: ${r.wrong}</span>
+                            <span class="text-slate-600">KKM: ${r.kkm}</span>
+                        </div>
+                    </div>
+
+                    ${showDisc && r.questionsSnapshot ? `
+                        <div class="space-y-3">
+                            <h2 class="font-bold text-lg text-slate-900">Pembahasan Jawaban</h2>
+                            ${r.questionsSnapshot.map((q, i) => {
+                                const userAns = r.answers[q.id];
+                                const ok = userAns === q.answer;
+                                return `
+                                    <div class="bg-white p-5 rounded-2xl border ${ok ? 'border-emerald-200' : 'border-rose-200'}">
+                                        <div class="font-semibold text-sm text-slate-900 mb-2">${i + 1}. ${q.question}</div>
+                                        <div class="text-xs mb-1">Jawaban Kamu: <strong class="${ok ? 'text-emerald-600' : 'text-rose-600'}">${userAns !== undefined ? letters[userAns] : 'Tidak dijawab'}</strong> | Kunci: <strong class="text-emerald-600">${letters[q.answer]}</strong></div>
+                                        <div class="text-xs bg-butter-50 p-2.5 rounded-xl text-slate-600"><strong>Pembahasan:</strong> ${q.explanation}</div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        /* =========================================================================
+         * 10. HALAMAN PROFIL & GANTI PASSWORD
+         * ========================================================================= */
+        function renderProfilPage() {
+            return `
+                <div class="max-w-xl mx-auto bg-white p-7 rounded-3xl border border-babyblue-200 shadow-xs">
+                    <h1 class="text-xl font-extrabold text-slate-900 mb-4">Profil & Pengaturan Akun</h1>
+                    <div class="space-y-2 text-sm bg-babyblue-50 p-4 rounded-2xl mb-6">
+                        <div><strong>Nama:</strong> ${state.currentUser.name}</div>
+                        <div><strong>Email:</strong> ${state.currentUser.email}</div>
+                        <div><strong>Peran:</strong> ${state.currentUser.role.toUpperCase()}</div>
+                        <div><strong>Kelas/Jabatan:</strong> ${state.currentUser.className}</div>
+                    </div>
+                    <form onsubmit="changePassword(event)" class="space-y-3">
+                        <h2 class="font-bold text-sm text-slate-900">Ubah Password</h2>
+                        <input id="new-pass" type="password" required minlength="6" placeholder="Password baru (min. 6 karakter)" class="w-full px-4 py-2.5 rounded-xl border text-sm">
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-babyblue-500 text-white font-bold text-sm">Simpan Password Baru</button>
+                    </form>
+                </div>
+            `;
+        }
+
+        function changePassword(e) {
+            e.preventDefault();
+            const np = document.getElementById('new-pass').value;
+            const idx = DB.users.findIndex(u => u.id === state.currentUser.id);
+            DB.users[idx].password = np;
+            state.currentUser.password = np;
+            saveDB(DB);
+            setSession(state.currentUser);
+            showToast('Password berhasil diperbarui.');
+            document.getElementById('new-pass').value = '';
+        }
+
+        // Inisialisasi Aplikasi
+        window.addEventListener('DOMContentLoaded', () => {
+            render();
+        });
+    </script>
+</body>
+</html>
